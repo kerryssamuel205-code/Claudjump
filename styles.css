@@ -1,12 +1,33 @@
 
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    padding: 0;
-    background-color: #f0f0f0;
+    padding: 20px;
+    background: #eaf6ff;
     font-family: Arial, sans-serif;
     text-align: center;
+    color: #24415c;
 }
 
 h1 {
     color: #3498db;
+    font-size: 36px;
+}
+
+p {
+    font-size: 16px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    background: #ffffff;
+    border: 3px solid #3498db;
+    border-radius: 12px;
+    touch-action: manipulation;
 }
