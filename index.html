@@ -1,15 +1,418 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cloud Jump</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Jump</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #75d8ff, #7865e8);
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+.game-container {
+  width: 95%;
+  max-width: 650px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 38px;
+  text-shadow: 2px 3px 5px #555;
+}
+
+.score {
+  font-size: 24px;
+  font-weight: bold;
+  margin: 15px;
+}
+
+canvas {
+  width: 100%;
+  background: #9be5ff;
+  border: 5px solid white;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px #3335;
+  touch-action: manipulation;
+}
+
+button {
+  margin-top: 18px;
+  padding: 15px 28px;
+  background: #6849e8;
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.instructions {
+  font-size: 16px;
+}
+</style>
 </head>
+
 <body>
 
-    <h1>Cloud Jump</h1>
-    <p>¡Bienvenido a nuestro juego!</p>
+<div class="game-container">
+  <h1>☁️ CLOUD JUMP</h1>
+
+  <div class="score">
+    Puntos: <span id="score">0</span>
+  </div>
+
+  <canvas id="game" width="600" height="350"></canvas>
+
+  <button id="restart" style="display:none">
+    JUGAR DE NUEVO
+  </button>
+
+  <p class="instructions">
+    Toca la pantalla para saltar
+  </p>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreElement = document.getElementById("score");
+const restartButton = document.getElementById("restart");
+
+const WIDTH = 600;
+const HEIGHT = 350;
+const GROUND = 300;
+
+let player, obstacles, clouds;
+let score, speed, frame;
+let gameOver, animation;
+let nextSpeedScore, nextObstacleFrame;
+
+function startGame() {
+  cancelAnimationFrame(animation);
+
+  player = {
+    x: 75,
+    y: GROUND - 38,
+    width: 38,
+    height: 38,
+    velocity: 0,
+    jumping: false
+  };
+
+  obstacles = [];
+
+  clouds = [
+    {x:100,y:65,speed:0.5},
+    {x:350,y:110,speed:0.8},
+    {x:550,y:45,speed:0.4}
+  ];
+
+  score = 0;
+  speed = 5;
+  frame = 0;
+  gameOver = false;
+
+  nextSpeedScore = 100;
+  nextObstacleFrame = 90;
+
+  scoreElement.textContent = "0";
+  restartButton.style.display = "none";
+
+  loop();
+}
+
+function jump() {
+  if (!gameOver && !player.jumping) {
+    player.velocity = -13;
+    player.jumping = true;
+  }
+}
+
+canvas.addEventListener("pointerdown", jump);
+
+document.addEventListener("keydown", event => {
+  if (event.code === "Space") {
+    event.preventDefault();
+    jump();
+  }
+});
+
+restartButton.addEventListener("click", startGame);
+
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0,0,0,HEIGHT);
+
+  sky.addColorStop(0,"#65c9ff");
+  sky.addColorStop(1,"#dff7ff");
+
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,WIDTH,HEIGHT);
+
+  ctx.fillStyle = "#ffe77a";
+  ctx.beginPath();
+  ctx.arc(500,65,30,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "#83b9a3";
+  ctx.beginPath();
+  ctx.moveTo(0,250);
+  ctx.lineTo(130,115);
+  ctx.lineTo(260,250);
+  ctx.fill();
+
+  ctx.fillStyle = "#6d9f91";
+  ctx.beginPath();
+  ctx.moveTo(180,250);
+  ctx.lineTo(360,130);
+  ctx.lineTo(540,250);
+  ctx.fill();
+
+  ctx.fillStyle = "#a1d69a";
+  ctx.beginPath();
+  ctx.moveTo(390,250);
+  ctx.lineTo(520,155);
+  ctx.lineTo(650,250);
+  ctx.fill();
+}
+
+function drawClouds() {
+  clouds.forEach(cloud => {
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+
+    ctx.arc(cloud.x,cloud.y,17,0,Math.PI*2);
+    ctx.arc(cloud.x+20,cloud.y-10,22,0,Math.PI*2);
+    ctx.arc(cloud.x+42,cloud.y,17,0,Math.PI*2);
+
+    ctx.fill();
+
+    cloud.x -= cloud.speed;
+
+    if (cloud.x < -70) {
+      cloud.x = WIDTH+30;
+    }
+  });
+}
+
+function drawGround() {
+  ctx.fillStyle = "#65bd55";
+  ctx.fillRect(0,GROUND,WIDTH,HEIGHT-GROUND);
+
+  ctx.fillStyle = "#398c42";
+  ctx.fillRect(0,GROUND,WIDTH,8);
+
+  ctx.strokeStyle = "#398c42";
+  ctx.lineWidth = 3;
+
+  for (let x=0; x<WIDTH; x+=35) {
+    ctx.beginPath();
+    ctx.moveTo(x,GROUND+20);
+    ctx.lineTo(x+12,GROUND+20);
+    ctx.stroke();
+  }
+}
+
+function drawPlayer() {
+  ctx.font = "38px Arial";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("☁️",player.x,player.y+35);
+}
+
+function createObstacle() {
+  const types = ["cactus","rock","box","cone"];
+
+  const type = types[
+    Math.floor(Math.random()*types.length)
+  ];
+
+  let obstacle = {
+    x: WIDTH,
+    y: GROUND,
+    width: 30,
+    height: 35,
+    type: type
+  };
+
+  if (type === "cactus") {
+    obstacle.width = 27;
+    obstacle.height = 48;
+  }
+
+  if (type === "rock") {
+    obstacle.width = 38;
+    obstacle.height = 25;
+  }
+
+  if (type === "box") {
+    obstacle.width = 32;
+    obstacle.height = 32;
+  }
+
+  if (type === "cone") {
+    obstacle.width = 28;
+    obstacle.height = 40;
+  }
+
+  obstacle.y = GROUND-obstacle.height;
+  obstacles.push(obstacle);
+}
+
+function drawObstacles() {
+  obstacles.forEach(o => {
+    const x=o.x, y=o.y, w=o.width, h=o.height;
+
+    if (o.type === "cactus") {
+      ctx.fillStyle = "#269b50";
+      ctx.fillRect(x+8,y,12,h);
+      ctx.fillRect(x,y+8,7,15);
+      ctx.fillRect(x,y+15,9,8);
+      ctx.fillRect(x+21,y+15,7,15);
+      ctx.fillRect(x+20,y+22,8,8);
+    }
+
+    if (o.type === "rock") {
+      ctx.fillStyle = "#777b86";
+      ctx.beginPath();
+      ctx.moveTo(x,GROUND);
+      ctx.lineTo(x+5,y+10);
+      ctx.lineTo(x+17,y);
+      ctx.lineTo(x+32,y+5);
+      ctx.lineTo(x+w,GROUND);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (o.type === "box") {
+      ctx.fillStyle = "#a96b36";
+      ctx.fillRect(x,y,w,h);
+
+      ctx.strokeStyle = "#704321";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x,y,w,h);
+
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+w,y+h);
+      ctx.moveTo(x+w,y);
+      ctx.lineTo(x,y+h);
+      ctx.stroke();
+    }
+
+    if (o.type === "cone") {
+      ctx.fillStyle = "#ff8c32";
+      ctx.beginPath();
+      ctx.moveTo(x+w/2,y);
+      ctx.lineTo(x+w,GROUND);
+      ctx.lineTo(x,GROUND);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "white";
+      ctx.fillRect(x+7,y+h*0.55,w-14,5);
+
+      ctx.fillStyle = "#d95d20";
+      ctx.fillRect(x-3,GROUND-5,w+6,5);
+    }
+  });
+}
+
+function checkCollision(a,b) {
+  return (
+    a.x+30 > b.x+3 &&
+    a.x+8 < b.x+b.width-3 &&
+    a.y+32 > b.y+3 &&
+    a.y+8 < b.y+b.height
+  );
+}
+
+function endGame() {
+  gameOver = true;
+
+  ctx.fillStyle = "#173c60";
+  ctx.textAlign = "center";
+  ctx.font = "bold 40px Arial";
+  ctx.fillText("¡PERDISTE!",WIDTH/2,150);
+
+  ctx.font = "22px Arial";
+  ctx.fillText("Puntos: "+score,WIDTH/2,190);
+
+  ctx.textAlign = "start";
+
+  restartButton.style.display = "inline-block";
+}
+
+function loop() {
+  if (gameOver) return;
+
+  frame++;
+
+  drawBackground();
+  drawClouds();
+  drawGround();
+
+  player.velocity += 0.6;
+  player.y += player.velocity;
+
+  if (player.y >= GROUND-player.height) {
+    player.y = GROUND-player.height;
+    player.velocity = 0;
+    player.jumping = false;
+  }
+
+  drawPlayer();
+
+  if (frame >= nextObstacleFrame) {
+    createObstacle();
+
+    nextObstacleFrame =
+      frame+75+Math.floor(Math.random()*40);
+  }
+
+  obstacles.forEach(obstacle => {
+    obstacle.x -= speed;
+
+    if (checkCollision(player,obstacle)) {
+      gameOver = true;
+    }
+  });
+
+  obstacles = obstacles.filter(o => o.x > -50);
+
+  drawObstacles();
+
+  if (frame%10 === 0) {
+    score++;
+    scoreElement.textContent = score;
+  }
+
+  if (score >= nextSpeedScore) {
+    speed += 0.5;
+    nextSpeedScore += 100;
+  }
+
+  if (gameOver) {
+    endGame();
+    return;
+  }
+
+  animation = requestAnimationFrame(loop);
+}
+
+startGame();
+</script>
 
 </body>
-</html>
+  </html>
+  
